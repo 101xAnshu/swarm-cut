@@ -2,6 +2,55 @@
 
 import type { Challenge } from "@/types/swarm";
 import { Icon } from "@/components/icons";
+import { Dot, Mark, buttonClass } from "@/components/ui/Studio";
+
+function shortLabel(c: Challenge): string {
+  return c.id.charAt(0).toUpperCase() + c.id.slice(1);
+}
+
+function ScreeningLinks({
+  challenges,
+  activeId,
+  results,
+  onSelect,
+}: {
+  challenges: Challenge[];
+  activeId: string;
+  results: Record<string, boolean | undefined>;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <>
+      {challenges.map((c) => {
+        const active = c.id === activeId;
+        const result = results[c.id];
+        return (
+          <button
+            key={c.id}
+            type="button"
+            title={c.title}
+            aria-current={active ? "true" : undefined}
+            onClick={() => onSelect(c.id)}
+            className={`inline-flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] tracking-[-0.01em] transition-colors ${
+              active ? "text-ink" : "text-ink-2 hover:text-ink"
+            }`}
+          >
+            <span className="grid size-[5px] place-items-center">{active ? <Dot /> : null}</span>
+            <span className={active ? "font-medium" : undefined}>{shortLabel(c)}</span>
+            {result === undefined ? (
+              <span className="sr-only">not voted</span>
+            ) : (
+              <>
+                <Icon name={result ? "check" : "close"} className={`size-3 ${result ? "text-ink" : "text-ink-3"}`} strokeWidth={2} />
+                <span className="sr-only">{result ? "spotted" : "fooled"}</span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </>
+  );
+}
 
 export function Header({
   challenges,
@@ -19,60 +68,38 @@ export function Header({
   onHowItWorks: () => void;
 }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-obsidian/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-rule bg-canvas/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 border-x border-rule px-5 sm:px-10">
         <a href="#top" className="flex shrink-0 items-center gap-2.5" aria-label="Swarm Cut home">
-          <span className="relative flex size-2.5">
-            <span className="animate-pulse-dot absolute inset-0 rounded-full bg-gold" />
-          </span>
-          <span className="text-sm font-bold tracking-[0.34em] text-white">SWARM CUT</span>
+          <Mark className="h-[15px] w-auto" />
+          <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Swarm Cut</span>
         </a>
 
-        <nav aria-label="Challenges" className="scrollbar-none order-last -mx-1 flex w-full gap-1 overflow-x-auto px-1 md:order-none md:w-auto md:flex-1">
-          {challenges.map((c, i) => {
-            const active = c.id === activeId;
-            const result = results[c.id];
-            return (
-              <button
-                key={c.id}
-                type="button"
-                aria-current={active ? "true" : undefined}
-                onClick={() => onSelect(c.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
-                  active ? "border-white/25 bg-white/[0.08] text-white" : "border-transparent text-neutral-400 hover:border-white/10 hover:text-neutral-200"
-                }`}
-              >
-                <span className="font-mono text-[10px] text-neutral-500">{String(i + 1).padStart(2, "0")}</span>
-                <span className="whitespace-nowrap">{c.title}</span>
-                <span
-                  aria-label={result === undefined ? "not voted" : result ? "spotted" : "fooled"}
-                  className={`size-1.5 rounded-full ${result === undefined ? "bg-white/15" : result ? "bg-gold" : "bg-fooled"}`}
-                />
-              </button>
-            );
-          })}
+        <nav aria-label="Screenings" className="ml-auto hidden items-center gap-0.5 md:flex">
+          <ScreeningLinks challenges={challenges} activeId={activeId} results={results} onSelect={onSelect} />
+          <span aria-hidden="true" className="mx-3 h-4 w-px bg-rule" />
+          <button type="button" onClick={onHowItWorks} className="h-8 rounded-md px-2.5 text-[13px] tracking-[-0.01em] text-ink-2 transition-colors hover:text-ink">
+            How it works
+          </button>
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
-          <span className="tabular rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-xs text-neutral-300" title="Swarms spotted this session">
-            <span className="text-gold-soft">{score.correct}</span>/{score.total}
+        <div className="ml-auto flex shrink-0 items-center gap-4 md:ml-0">
+          <span className="tabular font-mono text-[12.5px] text-ink-3" title="Swarms spotted this session">
+            <span className="text-ink">{score.correct}</span>/{score.total}
           </span>
-          <button
-            type="button"
-            onClick={onHowItWorks}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-white/25 hover:text-white"
-          >
-            <Icon name="info" className="size-3.5" />
-            <span className="hidden sm:inline">How it works</span>
-          </button>
-          <a
-            href="#live"
-            className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold-soft transition hover:bg-gold hover:text-black"
-          >
-            <Icon name="spark" className="size-3.5" />
+          <a href="#live" className={buttonClass.secondary}>
             Live Challenger
           </a>
         </div>
+      </div>
+
+      <div className="mx-auto max-w-[1280px] border-x border-t border-rule md:hidden">
+        <nav aria-label="Screenings" className="scrollbar-none flex h-11 items-center gap-0.5 overflow-x-auto px-3">
+          <ScreeningLinks challenges={challenges} activeId={activeId} results={results} onSelect={onSelect} />
+          <button type="button" onClick={onHowItWorks} className="ml-auto h-8 shrink-0 rounded-md px-2.5 text-[13px] text-ink-2 hover:text-ink">
+            How it works
+          </button>
+        </nav>
       </div>
     </header>
   );

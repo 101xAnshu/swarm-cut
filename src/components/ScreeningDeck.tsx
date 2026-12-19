@@ -8,6 +8,7 @@ import { formatCriticScore } from "@/lib/pricing";
 import { Icon } from "@/components/icons";
 import { CopyChip } from "@/components/ui/CopyChip";
 import { MediaSlate } from "@/components/ui/MediaSlate";
+import { Dot } from "@/components/ui/Studio";
 import { Waveform } from "@/components/ui/Waveform";
 
 export interface Reel {
@@ -16,7 +17,10 @@ export interface Reel {
 }
 
 export interface RevealInfo {
-  tone: "gold" | "cyan";
+  tone: "swarm" | "solo";
+  /** Short label for the frame corner, e.g. "$5.00 swarm". */
+  tag: string;
+  /** Full caption, e.g. "$5.00 · 10 directors · best of 10". */
   badge: string;
   byline: string;
   score?: number;
@@ -48,9 +52,8 @@ function ReelFrame({
   picked: boolean;
 }) {
   const [failed, setFailed] = useState(!reel.src);
-  const ring = reveal ? (reveal.tone === "gold" ? "ring-gold/70 shadow-[0_0_60px_-12px_rgba(245,166,35,0.55)]" : "ring-cyan/50 shadow-[0_0_50px_-16px_rgba(125,211,252,0.45)]") : "ring-white/10";
   return (
-    <div className={`relative aspect-video overflow-hidden rounded-xl bg-black ring-1 transition-shadow duration-700 ${ring}`}>
+    <div className="relative aspect-video overflow-hidden border border-black/[0.12] bg-ink">
       {failed ? (
         <MediaSlate title={`Cut ${side} · reel not loaded`} detail={reel.src || "no source"} />
       ) : (
@@ -67,22 +70,40 @@ function ReelFrame({
           className="absolute inset-0 size-full object-cover"
         />
       )}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-3">
-        {reveal ? (
-          <span
-            key="revealed"
-            className={`animate-flip rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider sm:text-xs ${
-              reveal.tone === "gold" ? "bg-gold text-black" : "bg-cyan text-black"
-            }`}
-          >
-            {reveal.badge}
-          </span>
-        ) : (
-          <span className="rounded-md border border-white/20 bg-black/50 px-2.5 py-1 font-mono text-xs font-semibold tracking-[0.3em] text-white">CUT {side}</span>
-        )}
-        {picked ? <span className="rounded-md bg-white/90 px-2 py-1 font-mono text-[10px] font-bold tracking-widest text-black">YOUR PICK</span> : null}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5 sm:p-3">
+        <span key={reveal ? "revealed" : "blind"} className="animate-rise inline-flex items-center gap-1.5 bg-canvas/95 px-2 py-[3px] font-mono text-[11.5px] text-ink">
+          {reveal ? <Dot tone={reveal.tone === "swarm" ? "accent" : "muted"} /> : null}
+          {reveal ? reveal.tag : `Cut ${side}`}
+        </span>
+        {picked ? <span className="bg-ink px-2 py-[3px] font-mono text-[11.5px] text-white">Your pick</span> : null}
       </div>
-      <span className="tabular pointer-events-none absolute bottom-2.5 right-3 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">{timecode(time)}</span>
+      <span className="tabular pointer-events-none absolute bottom-2.5 right-2.5 bg-black/45 px-1.5 py-[2px] font-mono text-[10.5px] text-white/85 sm:bottom-3 sm:right-3">
+        {timecode(time)}
+      </span>
+    </div>
+  );
+}
+
+function RevealCaption({ info }: { info: RevealInfo }) {
+  return (
+    <div className="animate-rise mt-3 flex min-h-[52px] flex-col justify-center gap-1.5">
+      <div className="flex items-center gap-3">
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-medium tracking-[-0.02em] text-ink">
+          <Dot tone={info.tone === "swarm" ? "accent" : "muted"} />
+          <span className="truncate">{info.badge}</span>
+        </span>
+        {typeof info.score === "number" ? <span className="tabular shrink-0 font-mono text-[12.5px] text-ink">critic {formatCriticScore(info.score)}</span> : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-[13px]">
+        <span className="min-w-0 truncate font-mono text-[12px] text-ink-2">{info.byline}</span>
+        {info.requestId ? <CopyChip value={info.requestId} /> : null}
+        {info.onInspect ? (
+          <button type="button" onClick={info.onInspect} className="inline-flex items-center gap-1 font-mono text-[12px] text-ink underline decoration-black/25 underline-offset-[3px] hover:decoration-ink">
+            Inspect
+            <Icon name="arrow-right" className="size-3" />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -110,11 +131,11 @@ export function ScreeningDeck({
 }) {
   return (
     <div>
-      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+      <div className="grid gap-px border-b border-rule bg-rule md:grid-cols-2">
         {SIDES.map((side) => {
           const info = reveal?.[side] ?? null;
           return (
-            <div key={side} className="flex flex-col">
+            <div key={side} className="wash flex flex-col bg-canvas p-4 sm:p-5" data-wash={info?.tone === "swarm" ? "soft" : undefined}>
               <ReelFrame
                 key={`${resetKey}:${side}:${reels[side].src}`}
                 side={side}
@@ -125,35 +146,22 @@ export function ScreeningDeck({
                 picked={picked === side}
               />
               {info ? (
-                <div
-                  className={`animate-rise mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-3 ${
-                    info.tone === "gold" ? "border-gold/30 bg-gold/[0.06]" : "border-cyan/25 bg-cyan/[0.05]"
-                  }`}
-                >
-                  <span className="min-w-0 flex-1 truncate text-sm text-neutral-200">{info.byline}</span>
-                  {typeof info.score === "number" ? (
-                    <span className={`font-mono text-xs ${info.tone === "gold" ? "text-gold-soft" : "text-cyan"}`}>critic {formatCriticScore(info.score)}</span>
-                  ) : null}
-                  {info.requestId ? <CopyChip value={info.requestId} /> : null}
-                  {info.onInspect ? (
-                    <button type="button" onClick={info.onInspect} className="font-mono text-[11px] text-neutral-400 underline-offset-4 hover:text-white hover:underline">
-                      inspect
-                    </button>
-                  ) : null}
-                </div>
+                <RevealCaption info={info} />
               ) : (
                 <button
                   type="button"
                   onClick={() => onVote(side)}
-                  className="group mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-4 text-left transition duration-150 hover:-translate-y-0.5 hover:border-gold/60 hover:bg-gold/[0.07] hover:shadow-[0_12px_40px_-16px_rgba(245,166,35,0.6)] active:translate-y-0 active:scale-[0.99]"
+                  className="group mt-3 flex h-[52px] w-full items-center justify-between gap-3 rounded-lg border border-black/10 bg-white px-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors duration-150 hover:border-ink hover:bg-ink active:scale-[0.995]"
                 >
-                  <span className="text-lg font-semibold tracking-tight text-white sm:text-xl">
-                    Cut {side} cost <span className="font-mono text-gold-soft">{voteAmount}</span>
+                  <span className="text-[15px] font-medium tracking-[-0.02em] text-ink transition-colors group-hover:text-white">
+                    Cut {side} cost {voteAmount}
                   </span>
-                  {hideKeyHints ? null : (
-                    <span className="hidden items-center gap-1 sm:flex">
-                      <kbd className="rounded border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[11px] text-neutral-400">{side}</kbd>
-                      <kbd className="rounded border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[11px] text-neutral-400">{side === "A" ? "←" : "→"}</kbd>
+                  {hideKeyHints ? (
+                    <Icon name="arrow-right" className="size-4 text-ink-3 transition-colors group-hover:text-white" />
+                  ) : (
+                    <span className="hidden items-center gap-1 font-mono text-[11.5px] text-ink-3 transition-colors group-hover:text-white/70 sm:flex">
+                      <kbd className="rounded border border-current/30 px-1.5 py-px">{side}</kbd>
+                      <kbd className="rounded border border-current/30 px-1.5 py-px">{side === "A" ? "←" : "→"}</kbd>
                     </span>
                   )}
                 </button>
@@ -167,57 +175,71 @@ export function ScreeningDeck({
   );
 }
 
-function ControlButton({ onClick, label, children, active = false, disabled = false, title }: { onClick: () => void; label: string; children: React.ReactNode; active?: boolean; disabled?: boolean; title?: string }) {
+function ControlButton({
+  onClick,
+  label,
+  children,
+  active = false,
+  disabled = false,
+  title,
+}: {
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+  active?: boolean;
+  disabled?: boolean;
+  title?: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       title={title ?? label}
-      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
-        active ? "border-gold/50 bg-gold/10 text-gold-soft" : "border-white/10 bg-white/[0.03] text-neutral-300 hover:border-white/25 hover:text-white"
-      }`}
+      aria-pressed={active}
+      className="inline-flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] tracking-[-0.01em] text-ink-2 transition-colors hover:bg-black/[0.04] hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
     >
-      {children}
-      <span>{label}</span>
+      <span className="grid size-4 place-items-center text-ink">{children}</span>
+      <span className={active ? "text-ink" : undefined}>{label}</span>
+      {active ? <Dot /> : null}
     </button>
   );
 }
 
 function ControlBar({ player, narrator, hideKeyHints }: { player: DualPlayer; narrator: Narrator | null; hideKeyHints: boolean }) {
-  const audioLabel = player.audio === "off" ? "Clip audio off" : `Audio: Cut ${player.audio}`;
+  const audioLabel = player.audio === "off" ? "Clip audio" : `Audio · Cut ${player.audio}`;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.07] bg-panel/60 p-2">
-      <ControlButton onClick={player.toggle} label={player.playing ? "Pause both" : "Play both"}>
-        <Icon name={player.playing ? "pause" : "play"} />
+    <div className="flex min-h-12 flex-wrap items-center gap-x-1 gap-y-1 border-b border-rule px-3 py-2 sm:px-8">
+      <ControlButton onClick={player.toggle} label={player.playing ? "Pause" : "Play"}>
+        <Icon name={player.playing ? "pause" : "play"} className="size-3.5" />
       </ControlButton>
-      <ControlButton onClick={player.restart} label="Restart in sync">
-        <Icon name="restart" />
+      <ControlButton onClick={player.restart} label="Restart sync">
+        <Icon name="restart" className="size-3.5" />
       </ControlButton>
       <ControlButton onClick={player.cycleAudio} label={audioLabel} active={player.audio !== "off"} title="Cycle clip audio: off, Cut A, Cut B">
-        <Icon name={player.audio === "off" ? "volume-off" : "volume"} />
+        <Icon name={player.audio === "off" ? "volume-off" : "volume"} className="size-3.5" />
       </ControlButton>
       {narrator ? (
         <ControlButton
           onClick={narrator.toggle}
-          label={narrator.failed ? "Narrator unavailable" : narrator.playing ? "Narrator playing" : "Play narrator"}
+          label={narrator.failed ? "Narrator unavailable" : "Narrator"}
           active={narrator.playing}
           disabled={narrator.failed}
           title="Inworld TTS-2 Flash voiceover"
         >
-          {narrator.playing ? <Waveform active /> : <Icon name="narrator" />}
+          {narrator.playing ? <Waveform active className="h-3" /> : <Icon name="narrator" className="size-3.5" />}
         </ControlButton>
       ) : null}
       {hideKeyHints ? null : (
-        <div className="ml-auto hidden items-center gap-3 pr-2 font-mono text-[10px] uppercase tracking-wider text-neutral-500 lg:flex">
+        <div className="ml-auto hidden items-center gap-5 font-mono text-[11.5px] text-ink-3 lg:flex">
           <span>
-            <kbd className="text-neutral-300">A</kbd>/<kbd className="text-neutral-300">B</kbd> vote
+            <span className="text-ink">A</span> / <span className="text-ink">B</span> vote
           </span>
           <span>
-            <kbd className="text-neutral-300">Space</kbd> play
+            <span className="text-ink">Space</span> play
           </span>
           <span>
-            <kbd className="text-neutral-300">N</kbd> next
+            <span className="text-ink">N</span> next
           </span>
         </div>
       )}

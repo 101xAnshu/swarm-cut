@@ -25,11 +25,11 @@ export function CopyChip({ value, label = "GMI request", className = "" }: { val
           window.setTimeout(() => setCopied(false), 1400);
         }
       }}
-      className={`group inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[11px] text-neutral-400 transition hover:border-white/25 hover:text-neutral-100 ${className}`}
+      className={`group inline-flex items-center gap-1.5 font-mono text-[12px] text-ink-3 transition-colors hover:text-ink ${className}`}
     >
-      <span className="text-neutral-500">{label}</span>
-      <span className="tabular text-neutral-300">{short}</span>
-      <Icon name={copied ? "check" : "copy"} className={`size-3.5 ${copied ? "text-emerald-400" : ""}`} />
+      <span>{label}</span>
+      <span className="tabular text-ink-2 underline decoration-black/20 underline-offset-[3px] group-hover:text-ink group-hover:decoration-ink">{copied ? "copied" : short}</span>
+      <Icon name={copied ? "check" : "copy"} className={`size-3 ${copied ? "text-vermilion" : ""}`} />
     </button>
   );
 }

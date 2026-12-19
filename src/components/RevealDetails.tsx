@@ -4,32 +4,49 @@ import Image from "next/image";
 import { useState } from "react";
 import type { Narrator } from "@/hooks/useNarrator";
 import type { Challenge, DirectorTake } from "@/types/swarm";
-import { criticScorePct, formatCriticScore, formatUsd } from "@/lib/pricing";
+import { formatCriticScore, formatUsd } from "@/lib/pricing";
 import { Icon } from "@/components/icons";
 import { copyText } from "@/components/ui/CopyChip";
 import { MediaSlate } from "@/components/ui/MediaSlate";
+import { BandHeading, Dot, buttonClass } from "@/components/ui/Studio";
 import { TakeThumb } from "@/components/ui/TakeThumb";
 import { Waveform } from "@/components/ui/Waveform";
 
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
+export function Bullets({ items, className = "" }: { items: React.ReactNode[]; className?: string }) {
+  return (
+    <ul className={`space-y-2 font-mono text-[12.5px] leading-[1.6] text-ink-2 ${className}`}>
+      {items.map((item, i) => (
+        <li key={i} className="flex gap-2.5">
+          <Dot className="mt-[0.62em]" />
+          <span className="min-w-0">{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function PromptComparison({ solo, winner, soloCost, swarmCost }: { solo: DirectorTake; winner: DirectorTake; soloCost: number; swarmCost: number }) {
-  const cards = [
-    { tone: "cyan" as const, kicker: `${formatUsd(soloCost)} SOLO · 1 DIRECTOR · 1 TAKE`, title: solo.directorName, sub: solo.lensStyle, prompt: solo.prompt },
-    { tone: "gold" as const, kicker: `${formatUsd(swarmCost)} SWARM · WINNING CUT`, title: winner.directorName, sub: winner.lensStyle, prompt: winner.prompt },
+  const cells = [
+    { key: "solo", heading: `Solo — ${formatUsd(soloCost)}`, take: solo, sub: "1 director · 1 take · raw brief", wash: undefined },
+    { key: "swarm", heading: `Swarm — ${formatUsd(swarmCost)}`, take: winner, sub: "Winning cut · best of 10", wash: "on" as const },
   ];
   return (
     <section aria-labelledby="prompt-heading" className="animate-rise">
-      <SectionHeading id="prompt-heading" kicker="Exact prompt comparison" title="Same model. Different direction." />
-      <div className="grid gap-4 md:grid-cols-2">
-        {cards.map((c) => (
-          <article key={c.tone} className={`rounded-2xl border p-5 ${c.tone === "gold" ? "border-gold/25 bg-gold/[0.04]" : "border-cyan/20 bg-cyan/[0.03]"}`}>
-            <p className={`font-mono text-[11px] tracking-[0.2em] ${c.tone === "gold" ? "text-gold-soft" : "text-cyan"}`}>{c.kicker}</p>
-            <h3 className="mt-2 text-lg font-semibold text-white">
-              {c.title} <span className="font-normal text-neutral-500">· {c.sub}</span>
-            </h3>
-            <p className="mt-3 whitespace-pre-wrap font-mono text-[13px] leading-relaxed text-neutral-300">{c.prompt}</p>
-            <p className="mt-3 font-mono text-[11px] text-neutral-500">{wordCount(c.prompt)} words</p>
+      <BandHeading id="prompt-heading" title="Same model, different direction">
+        <p className="max-w-sm font-mono text-[12.5px] leading-[1.6] text-ink-3">The exact prompts each side sent to wan3.0-video.</p>
+      </BandHeading>
+      <div className="grid gap-px border-b border-rule bg-rule md:grid-cols-2">
+        {cells.map((c) => (
+          <article key={c.key} className="wash flex flex-col bg-canvas px-5 py-8 sm:px-10 sm:py-10" data-wash={c.wash}>
+            <h3 className="text-[20px] font-medium leading-[1.2] tracking-[-0.025em] text-ink">{c.heading}</h3>
+            <p className="mt-1 font-mono text-[12px] text-ink-3">{c.sub}</p>
+            <p className="mt-6 flex-1 whitespace-pre-wrap font-mono text-[13px] leading-[1.65] text-ink">{c.take.prompt}</p>
+            <Bullets
+              className="mt-8"
+              items={[`${wordCount(c.take.prompt)} words`, `${c.take.directorName} · ${c.take.lensStyle}`, `Critic score ${formatCriticScore(c.take.criticScore)}`]}
+            />
           </article>
         ))}
       </div>
@@ -37,58 +54,43 @@ export function PromptComparison({ solo, winner, soloCost, swarmCost }: { solo: 
   );
 }
 
-export function SectionHeading({ id, kicker, title, children }: { id?: string; kicker: string; title: string; children?: React.ReactNode }) {
-  return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">{kicker}</p>
-        <h2 id={id} className="mt-1 font-serif text-3xl text-white sm:text-4xl">
-          {title}
-        </h2>
-      </div>
-      {children}
-    </div>
-  );
-}
-
 export function SwarmFilmstrip({ challenge, onInspect }: { challenge: Challenge; onInspect: (index: number) => void }) {
   const spend = challenge.swarmTakes.reduce((sum, t) => sum + t.costUsd, 0);
+  const n = challenge.swarmTakes.length;
   return (
-    <section id="takes" aria-labelledby="takes-heading" className="animate-rise scroll-mt-24">
-      <SectionHeading id="takes-heading" kicker={`The ${challenge.swarmTakes.length}-director swarm`} title="Every take, unedited.">
-        <p className="font-mono text-xs text-neutral-500">
-          {challenge.swarmTakes.length} × {formatUsd(challenge.swarmTakes[0]?.costUsd ?? 0.5)} = <span className="text-gold-soft">{formatUsd(spend)}</span>
+    <section id="takes" aria-labelledby="takes-heading" className="animate-rise scroll-mt-28">
+      <BandHeading id="takes-heading" title={n === 10 ? "All ten takes" : `All ${n} takes`}>
+        <p className="tabular font-mono text-[12.5px] text-ink-3">
+          {n} × {formatUsd(challenge.swarmTakes[0]?.costUsd ?? 0.5)} = <span className="text-ink">{formatUsd(spend)}</span>
         </p>
-      </SectionHeading>
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      </BandHeading>
+      <ol className="grid grid-cols-2 gap-px border-b border-rule bg-rule lg:grid-cols-5">
         {challenge.swarmTakes.map((take, i) => {
           const winner = take.id === challenge.swarmWinnerId;
           return (
-            <li key={take.id}>
-              <button
-                type="button"
-                onClick={() => onInspect(i)}
-                className={`group block w-full overflow-hidden rounded-xl border text-left transition hover:-translate-y-0.5 ${
-                  winner ? "border-gold/60 bg-gold/[0.06] shadow-[0_0_40px_-14px_rgba(245,166,35,0.6)]" : "border-white/[0.08] bg-white/[0.02] hover:border-white/25"
-                }`}
-              >
-                <div className="relative aspect-video overflow-hidden bg-black">
-                  <TakeThumb thumbnailUrl={take.thumbnailUrl} videoUrl={take.videoUrl} alt={`Take ${i + 1} by ${take.directorName}`} sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 46vw" />
-                  <span className="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">{String(i + 1).padStart(2, "0")}</span>
-                  {winner ? <span className="absolute right-2 top-2 rounded bg-gold px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-black">WINNER</span> : null}
-                  <span className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition group-hover:opacity-100">
-                    <Icon name="play" className="size-8 text-white" />
+            <li key={take.id} className="flex bg-canvas">
+              <button type="button" onClick={() => onInspect(i)} className="wash group flex w-full flex-col p-3 text-left sm:p-4" data-wash={winner ? "soft" : undefined}>
+                <div className="relative aspect-video w-full overflow-hidden border border-black/[0.12] bg-ink">
+                  <TakeThumb thumbnailUrl={take.thumbnailUrl} videoUrl={take.videoUrl} alt={`Take ${i + 1} by ${take.directorName}`} sizes="(min-width: 1024px) 240px, 46vw" />
+                  <span className="absolute inset-0 grid place-items-center bg-ink/25 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                    <span className="grid size-8 place-items-center rounded-full bg-white text-ink">
+                      <Icon name="play" className="size-3" />
+                    </span>
                   </span>
                 </div>
-                <div className="space-y-1.5 p-3">
-                  <p className="truncate text-sm font-medium text-white">{take.directorName}</p>
-                  <p className="truncate font-mono text-[10px] uppercase tracking-wider text-neutral-500">{take.lensStyle}</p>
-                  <div className="flex items-center gap-2">
-                    <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-                      <span className={`absolute inset-y-0 left-0 rounded-full ${winner ? "bg-gold" : "bg-neutral-400"}`} style={{ width: `${criticScorePct(take.criticScore)}%` }} />
+                <div className="mt-3 flex items-start justify-between gap-2">
+                  <p className="min-w-0 text-[14px] font-medium leading-snug tracking-[-0.02em] text-ink sm:text-[15px]">{take.directorName}</p>
+                  <span className="tabular shrink-0 pt-[2px] font-mono text-[11px] text-ink-3">{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <p className="mt-1 truncate font-mono text-[11.5px] text-ink-3">{take.lensStyle}</p>
+                <div className="mt-3 flex items-center justify-between gap-2 font-mono text-[11.5px]">
+                  <span className="tabular text-ink">{formatCriticScore(take.criticScore)}</span>
+                  {winner ? (
+                    <span className="inline-flex items-center gap-1.5 text-vermilion">
+                      <Dot />
+                      Winner
                     </span>
-                    <span className={`tabular font-mono text-[11px] ${winner ? "text-gold-soft" : "text-neutral-400"}`}>{formatCriticScore(take.criticScore)}</span>
-                  </div>
+                  ) : null}
                 </div>
               </button>
             </li>
@@ -99,53 +101,62 @@ export function SwarmFilmstrip({ challenge, onInspect }: { challenge: Challenge;
   );
 }
 
-export function PosterNarratorCard({ challenge, narrator, onZoom }: { challenge: Challenge; narrator: Narrator; onZoom: () => void }) {
+export function PosterCell({ challenge, onZoom }: { challenge: Challenge; onZoom: () => void }) {
   const [posterFailed, setPosterFailed] = useState(!challenge.posterUrl);
   return (
-    <article className="grid gap-5 rounded-2xl border border-white/[0.08] bg-panel/60 p-4 sm:grid-cols-[minmax(0,200px)_1fr] sm:p-5">
+    <article className="flex flex-col bg-canvas px-5 py-8 sm:px-8 sm:py-10">
       <button
         type="button"
         onClick={onZoom}
         disabled={posterFailed}
-        className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-black ring-1 ring-white/10 disabled:cursor-default"
+        className="group relative aspect-[3/4] w-full max-w-[300px] self-center overflow-hidden border border-black/[0.12] bg-[#E9E9E9] disabled:cursor-default lg:max-w-none"
         aria-label="Zoom theatrical poster"
       >
         {posterFailed ? (
           <MediaSlate title="Poster pending" compact />
         ) : (
           <>
-            <Image src={challenge.posterUrl} alt="" aria-hidden fill sizes="200px" className="scale-110 object-cover opacity-40 blur-xl" />
-            <Image src={challenge.posterUrl} alt={`${challenge.title} theatrical poster`} fill sizes="200px" className="object-contain" onError={() => setPosterFailed(true)} />
-            <span className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full bg-black/70 text-white opacity-0 transition group-hover:opacity-100">
-              <Icon name="zoom" />
+            <Image
+              src={challenge.posterUrl}
+              alt={`${challenge.title} theatrical poster`}
+              fill
+              sizes="(min-width: 1024px) 360px, 300px"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              onError={() => setPosterFailed(true)}
+            />
+            <span className="absolute bottom-3 right-3 grid size-8 place-items-center rounded-lg bg-white text-ink opacity-0 shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-opacity group-hover:opacity-100">
+              <Icon name="zoom" className="size-4" />
             </span>
           </>
         )}
       </button>
-      <div className="flex min-w-0 flex-col">
-        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500">Poster · gemini-3.1-flash-image-preview</p>
-        <h3 className="mt-1 font-serif text-3xl text-white">{challenge.title}</h3>
-        <p className="font-serif text-lg italic text-neutral-400">{challenge.tagline}</p>
-        <div className="mt-4 rounded-xl border border-white/[0.07] bg-black/30 p-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500">
-            Narrator · inworld-tts-2-flash · {challenge.narrationVoice}
-          </p>
-          <p className="mt-2 font-serif text-lg leading-snug text-neutral-200">“{challenge.narrationText}”</p>
-          <div className="mt-3 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={narrator.toggle}
-              disabled={narrator.failed}
-              className="inline-flex items-center gap-2 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs font-semibold text-gold-soft transition hover:bg-gold hover:text-black disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-transparent disabled:text-neutral-500"
-            >
-              <Icon name={narrator.playing ? "pause" : "play"} />
-              {narrator.failed ? "Narration unavailable" : narrator.playing ? "Pause" : "Play voiceover"}
-            </button>
-            <Waveform active={narrator.playing} className="text-gold-soft" />
-            <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-              <span className="absolute inset-y-0 left-0 bg-gold-soft" style={{ width: `${narrator.progress * 100}%` }} />
-            </span>
-          </div>
+      <h3 className="mt-6 text-[20px] font-medium leading-[1.2] tracking-[-0.025em] text-ink">{challenge.title}</h3>
+      <p className="mt-2 font-mono text-[12.5px] leading-[1.6] text-ink-2">{challenge.tagline}</p>
+      <p className="mt-3 font-mono text-[11.5px] text-ink-3">Poster · gemini-3.1-flash-image-preview</p>
+    </article>
+  );
+}
+
+export function NarratorCell({ challenge, narrator }: { challenge: Challenge; narrator: Narrator }) {
+  return (
+    <article className="flex flex-col justify-between gap-10 bg-canvas px-5 py-8 sm:px-8 sm:py-10">
+      <blockquote className="text-[22px] font-medium leading-[1.3] tracking-[-0.025em] text-ink sm:text-[24px]">“{challenge.narrationText}”</blockquote>
+      <div>
+        <div className="flex items-center gap-3 font-mono text-[12.5px]">
+          <span className="text-ink">Narrator</span>
+          <span className="text-ink-3">
+            inworld-tts-2-flash · {challenge.narrationVoice}
+          </span>
+        </div>
+        <div className="mt-4 flex items-center gap-3 border-t border-rule pt-4">
+          <button type="button" onClick={narrator.toggle} disabled={narrator.failed} className={buttonClass.secondary}>
+            <Icon name={narrator.playing ? "pause" : "play"} className="size-3" />
+            {narrator.failed ? "Narration unavailable" : narrator.playing ? "Pause" : "Play voiceover"}
+          </button>
+          <Waveform active={narrator.playing} className={`h-3 ${narrator.playing ? "text-vermilion" : "text-ink-3"}`} />
+          <span className="relative h-px flex-1 bg-black/15">
+            <span className="absolute inset-y-[-0.5px] left-0 h-[2px] bg-vermilion" style={{ width: `${narrator.progress * 100}%` }} />
+          </span>
         </div>
       </div>
     </article>
@@ -157,39 +168,71 @@ export function buildShareText(correct: number, voted: number, url: string): str
   return `${head} One AI director with one take vs ten directors with best of ten, same model. Can you tell?${url ? ` ${url}` : ""}`;
 }
 
-export function ShareCard({ correct, voted, total, url, highlight }: { correct: number; voted: number; total: number; url: string; highlight: boolean }) {
+export function ShareCell({ correct, voted, total, url }: { correct: number; voted: number; total: number; url: string }) {
   const [copied, setCopied] = useState(false);
   const text = buildShareText(correct, voted, url);
   const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
   return (
-    <article className={`flex flex-col rounded-2xl border p-5 ${highlight ? "border-gold/50 bg-gradient-to-br from-gold/[0.12] to-transparent" : "border-white/[0.08] bg-panel/60"}`}>
-      <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500">{highlight ? "Final cut" : "Share your score"}</p>
-      <p className="tabular mt-2 font-mono text-5xl text-white">
-        <span className="text-gold-soft">{correct}</span>
-        <span className="text-neutral-600">/{voted === total ? total : voted}</span>
-      </p>
-      <p className="mt-1 text-sm text-neutral-400">{voted === total ? "All three screenings judged." : `${voted} of ${total} screenings judged.`}</p>
-      <p className="mt-4 flex-1 font-serif text-lg italic leading-snug text-neutral-200">“{text}”</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={async () => {
-            if (await copyText(text)) {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1600);
-            }
-          }}
-          className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm text-neutral-100 transition hover:border-white/35"
-        >
-          <Icon name={copied ? "check" : "copy"} />
-          {copied ? "Copied" : "Copy"}
-        </button>
-        <a href={intent} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-black transition hover:bg-gold-soft">
-          Post on X
-          <Icon name="external" />
-        </a>
+    <article className="wash flex flex-col justify-between gap-10 bg-canvas px-5 py-8 sm:px-8 sm:py-10" data-wash={voted === total ? "soft" : undefined}>
+      <div>
+        <p className="tabular text-[72px] font-medium leading-none tracking-[-0.05em] text-ink">
+          {correct}
+          <span className="text-ink/25">/{voted === total ? total : voted}</span>
+        </p>
+        <p className="mt-3 font-mono text-[12.5px] text-ink-3">{voted === total ? "All three screenings judged." : `${voted} of ${total} screenings judged.`}</p>
+      </div>
+      <div>
+        <p className="font-mono text-[12.5px] leading-[1.65] text-ink-2">{text}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              if (await copyText(text)) {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1600);
+              }
+            }}
+            className={buttonClass.secondary}
+          >
+            <Icon name={copied ? "check" : "copy"} className="size-3.5" />
+            {copied ? "Copied" : "Copy"}
+          </button>
+          <a href={intent} target="_blank" rel="noopener noreferrer" className={buttonClass.primary}>
+            Post on X
+            <Icon name="external" className="size-3.5" />
+          </a>
+        </div>
       </div>
     </article>
+  );
+}
+
+export function EditorialBand({
+  challenge,
+  narrator,
+  onZoom,
+  score,
+  url,
+}: {
+  challenge: Challenge;
+  narrator: Narrator;
+  onZoom: () => void;
+  score: { correct: number; voted: number; total: number };
+  url: string;
+}) {
+  return (
+    <section aria-labelledby="editorial-heading" className="animate-rise">
+      <BandHeading id="editorial-heading" title="Poster, voice and score">
+        <p className="max-w-sm font-mono text-[12.5px] leading-[1.6] text-ink-3">Every asset for this screening was generated on GMI Cloud.</p>
+      </BandHeading>
+      <div className="grid gap-px border-b border-rule bg-rule md:grid-cols-2 lg:grid-cols-3">
+        <PosterCell challenge={challenge} onZoom={onZoom} />
+        <NarratorCell challenge={challenge} narrator={narrator} />
+        <div className="md:col-span-2 md:grid lg:col-span-1">
+          <ShareCell correct={score.correct} voted={score.voted} total={score.total} url={url} />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -202,11 +245,11 @@ export function ProductionNotes({ challenge }: { challenge: Challenge }) {
     ["Models", n.modelsUsed.join(", ")],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-2xl border border-white/[0.06] p-4 font-mono text-[11px] sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px border-b border-rule bg-rule sm:grid-cols-4">
       {rows.map(([k, v]) => (
-        <div key={k} className="min-w-0">
-          <dt className="uppercase tracking-wider text-neutral-500">{k}</dt>
-          <dd className="truncate text-neutral-300" title={v}>
+        <div key={k} className="min-w-0 bg-canvas px-5 py-5 sm:px-8">
+          <dt className="text-[13px] font-medium tracking-[-0.01em] text-ink">{k}</dt>
+          <dd className="mt-1 truncate font-mono text-[12px] text-ink-3" title={v}>
             {v}
           </dd>
         </div>

@@ -10,12 +10,13 @@ import { useNarrator } from "@/hooks/useNarrator";
 import { Header } from "@/components/Header";
 import { HowItWorksModal } from "@/components/HowItWorks";
 import { LiveChallenger } from "@/components/LiveChallenger";
-import { PosterNarratorCard, ProductionNotes, PromptComparison, ShareCard, SwarmFilmstrip } from "@/components/RevealDetails";
+import { EditorialBand, ProductionNotes, PromptComparison, SwarmFilmstrip } from "@/components/RevealDetails";
 import { ScreeningDeck, type Reel, type RevealInfo } from "@/components/ScreeningDeck";
 import { TakeInspector } from "@/components/TakeInspector";
 import { VerdictBanner } from "@/components/VerdictBanner";
 import { Modal } from "@/components/ui/Modal";
 import { MediaSlate } from "@/components/ui/MediaSlate";
+import { BottomTicks, Mark } from "@/components/ui/Studio";
 import Image from "next/image";
 
 type VoteRecord = { picked: Side; correct: boolean };
@@ -148,7 +149,7 @@ export function SwarmCutApp({ catalog }: { catalog: ChallengesCatalog }) {
 
   if (!challenge) {
     return (
-      <main className="grid min-h-dvh place-items-center p-6 text-center text-neutral-400">
+      <main className="grid min-h-dvh place-items-center p-6 text-center font-mono text-[13px] text-ink-2">
         <p>No screenings are loaded yet. Add challenges to src/data/challenges.json.</p>
       </main>
     );
@@ -160,6 +161,9 @@ export function SwarmCutApp({ catalog }: { catalog: ChallengesCatalog }) {
   const swarmSide = sides?.[challenge.id] ?? challenge.defaultSwarmSide;
   const record = votes[challenge.id];
   const winnerIndex = challenge.swarmTakes.findIndex((t) => t.id === winner.id);
+  const takeCount = challenge.swarmTakes.length;
+  const swarmUsd = formatUsd(challenge.swarmCostUsd);
+  const soloUsd = formatUsd(challenge.soloCostUsd);
 
   const reels = {
     [swarmSide]: { src: winner.videoUrl, poster: winner.thumbnailUrl },
@@ -169,16 +173,18 @@ export function SwarmCutApp({ catalog }: { catalog: ChallengesCatalog }) {
   const reveal = record
     ? ({
         [swarmSide]: {
-          tone: "gold",
-          badge: `${formatUsd(challenge.swarmCostUsd)} · ${challenge.swarmTakes.length} DIRECTORS · BEST OF ${challenge.swarmTakes.length}`,
+          tone: "swarm",
+          tag: `${swarmUsd} swarm`,
+          badge: `${swarmUsd} · ${takeCount} directors · best of ${takeCount}`,
           byline: `${winner.directorName} · ${winner.lensStyle}`,
           score: winner.criticScore,
           requestId: winner.gmiRequestId,
           onInspect: () => setInspectIndex(winnerIndex >= 0 ? winnerIndex : 0),
         },
         [other(swarmSide)]: {
-          tone: "cyan",
-          badge: `${formatUsd(challenge.soloCostUsd)} · 1 DIRECTOR · 1 TAKE`,
+          tone: "solo",
+          tag: `${soloUsd} solo`,
+          badge: `${soloUsd} · 1 director · 1 take`,
           byline: `${solo.directorName} · ${solo.lensStyle}`,
           score: solo.criticScore,
           requestId: solo.gmiRequestId,
@@ -199,22 +205,24 @@ export function SwarmCutApp({ catalog }: { catalog: ChallengesCatalog }) {
         onHowItWorks={() => setHowOpen(true)}
       />
 
-      <main id="top" className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-        <section aria-label="Screening room" className="pt-5 sm:pt-7">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <span className="font-mono text-[11px] tracking-[0.3em] text-gold-soft">BRIEF {String(index + 1).padStart(2, "0")}</span>
-              <h1 className="font-serif text-[1.65rem] leading-tight text-white sm:text-4xl">
-                <span className="italic">“{challenge.brief}”</span>
+      <main id="top" className="mx-auto max-w-[1280px] border-x border-rule">
+        <section aria-label="Screening room">
+          <div className="relative border-b border-rule">
+            <div aria-hidden="true" className="blueprint pointer-events-none absolute inset-0" />
+            <div className="relative px-5 pb-7 pt-8 sm:px-10 sm:pb-8 sm:pt-10">
+              <h1 key={challenge.id} className="animate-rise max-w-[1080px] text-balance text-[30px] font-medium leading-[1.05] tracking-[-0.04em] text-ink sm:text-[48px]">
+                {challenge.brief}
               </h1>
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+                <p className="max-w-[920px] font-mono text-[12.5px] leading-[1.65] text-ink-2 sm:text-[13px]">
+                  Same brief. Same model ({challenge.model}). One cut cost {soloUsd}, the other cost {swarmUsd} across {takeCount} directors.
+                </p>
+                <p className="tabular hidden font-mono text-[12px] text-ink-3 sm:block">
+                  Screening {String(index + 1).padStart(2, "0")} of {String(challenges.length).padStart(2, "0")}
+                </p>
+              </div>
             </div>
-            {record ? null : (
-              <p className="text-sm text-steel">
-                Which side got <span className="font-semibold text-gold-soft">10 directors ({formatUsd(challenge.swarmCostUsd)})</span> vs{" "}
-                <span className="font-semibold text-cyan">1 director ({formatUsd(challenge.soloCostUsd)})</span>? Same model:{" "}
-                <code className="rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-xs text-neutral-200">{challenge.model}</code>
-              </p>
-            )}
+            <BottomTicks />
           </div>
 
           {record ? (
@@ -224,59 +232,72 @@ export function SwarmCutApp({ catalog }: { catalog: ChallengesCatalog }) {
               stats={stats[challenge.id]}
               persistence={persistence}
               onNext={() => nextId && select(nextId)}
-              nextLabel={nextTitle ? `Next: ${nextTitle}` : "Replay screenings"}
+              nextLabel={nextTitle ? "Next screening" : "Replay screenings"}
+              nextTitle={nextTitle}
+              swarmAmount={swarmUsd}
+              soloAmount={soloUsd}
             />
           ) : null}
 
-          <div className="mt-5">
-            {sides ? (
-              <ScreeningDeck
-                player={player}
-                reels={reels}
-                reveal={reveal}
-                picked={record?.picked ?? null}
-                onVote={vote}
-                voteAmount={formatUsd(challenge.swarmCostUsd)}
-                narrator={narrator}
-                resetKey={challenge.id}
-              />
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2 md:gap-5" aria-busy="true">
+          {sides ? (
+            <ScreeningDeck
+              player={player}
+              reels={reels}
+              reveal={reveal}
+              picked={record?.picked ?? null}
+              onVote={vote}
+              voteAmount={swarmUsd}
+              narrator={narrator}
+              resetKey={challenge.id}
+            />
+          ) : (
+            <div aria-busy="true">
+              <div className="grid gap-px border-b border-rule bg-rule md:grid-cols-2">
                 {(["A", "B"] as const).map((s) => (
-                  <div key={s} className="relative aspect-video overflow-hidden rounded-xl ring-1 ring-white/10">
-                    <MediaSlate title={`Threading Cut ${s}`} />
+                  <div key={s} className="bg-canvas p-4 sm:p-5">
+                    <div className="relative aspect-video overflow-hidden border border-black/[0.12]">
+                      <MediaSlate title={`Threading Cut ${s}`} />
+                    </div>
+                    <div className="mt-3 h-[52px] rounded-lg border border-black/10 bg-white/60" />
                   </div>
                 ))}
               </div>
-            )}
-            <audio key={challenge.narrationUrl} ref={narrator.setAudio} src={challenge.narrationUrl || undefined} preload="none" />
-          </div>
+              <div className="h-12 border-b border-rule" />
+            </div>
+          )}
+          <audio key={challenge.narrationUrl} ref={narrator.setAudio} src={challenge.narrationUrl || undefined} preload="none" />
         </section>
 
         {record ? (
-          <div className="mt-14 space-y-14">
+          <>
             <PromptComparison solo={solo} winner={winner} soloCost={challenge.soloCostUsd} swarmCost={challenge.swarmCostUsd} />
             <SwarmFilmstrip challenge={challenge} onInspect={setInspectIndex} />
-            <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-              <PosterNarratorCard challenge={challenge} narrator={narrator} onZoom={() => setPosterOpen(true)} />
-              <ShareCard correct={score.correct} voted={score.voted} total={score.total} url={shareUrl} highlight={score.voted === score.total} />
-            </div>
+            <EditorialBand challenge={challenge} narrator={narrator} onZoom={() => setPosterOpen(true)} score={score} url={shareUrl} />
             <ProductionNotes challenge={challenge} />
-          </div>
+          </>
         ) : null}
 
         <LiveChallenger />
-      </main>
 
-      <footer className="border-t border-white/[0.06] py-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 font-mono text-[11px] text-neutral-500 sm:px-6">
-          <span>SWARM CUT · every frame rendered on GMI Cloud</span>
-          <span>{catalog.pricingNote}</span>
-          <a href="https://gmicloud.ai" target="_blank" rel="noopener noreferrer" className="hover:text-neutral-200">
-            gmicloud.ai
-          </a>
-        </div>
-      </footer>
+        <footer className="relative px-5 pb-8 pt-14 sm:px-10 sm:pt-20">
+          <div aria-hidden="true" className="flex select-none items-center justify-between text-watermark">
+            <Mark className="h-auto w-[21%] shrink-0" color="currentColor" />
+            <svg viewBox="0 0 760 132" className="h-auto w-[75%]">
+              <text x="0" y="118" fontSize="160" fontWeight="600" textLength="760" lengthAdjust="spacingAndGlyphs" fill="currentColor">
+                Swarm Cut
+              </text>
+            </svg>
+          </div>
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-rule pt-5 font-mono text-[12px] leading-[1.6] text-ink-3">
+            <p>
+              Built on GMI Cloud · wan3.0-video · DeepSeek-V4.1-Flash · Gemini 3.1 Image · Inworld TTS-2 Flash ·{" "}
+              <a href="https://github.com/101xAnshu/swarm-cut" target="_blank" rel="noopener noreferrer" className="text-ink-2 underline decoration-black/20 underline-offset-[3px] hover:text-ink">
+                Open source on GitHub
+              </a>
+            </p>
+          </div>
+        </footer>
+      </main>
 
       <HowItWorksModal open={howOpen} onClose={() => setHowOpen(false)} />
       <TakeInspector
@@ -288,8 +309,13 @@ export function SwarmCutApp({ catalog }: { catalog: ChallengesCatalog }) {
         onNavigate={setInspectIndex}
       />
       <Modal open={posterOpen} onClose={() => setPosterOpen(false)} label={`${challenge.title} poster`}>
-        <div className="relative aspect-[3/4] max-h-[85vh] w-full overflow-hidden rounded-2xl bg-black">
-          <Image src={challenge.posterUrl} alt={`${challenge.title} theatrical poster`} fill sizes="(min-width: 768px) 768px, 100vw" className="object-contain" />
+        <div className="p-3 sm:p-5">
+          <div className="relative aspect-[3/4] max-h-[82vh] w-full overflow-hidden border border-black/[0.12] bg-[#E9E9E9]">
+            <Image src={challenge.posterUrl} alt={`${challenge.title} theatrical poster`} fill sizes="(min-width: 768px) 768px, 100vw" className="object-contain" />
+          </div>
+          <p className="mt-3 font-mono text-[12px] text-ink-3">
+            {challenge.title} · gemini-3.1-flash-image-preview
+          </p>
         </div>
       </Modal>
     </>
