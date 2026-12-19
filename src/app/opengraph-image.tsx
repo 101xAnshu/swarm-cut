@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { markSvg } from "@/components/ui/Studio";
 
 export const alt = "Swarm Cut: can you spot the $5 shot?";
 export const size = { width: 1200, height: 630 };
@@ -16,10 +17,7 @@ const HEADLINE = "Can you spot the $5 shot?";
 const SUBTITLE = "Same brief. Same model. One cut is a single take, the other is the best of ten.";
 const MONO_TEXT = `${SUBTITLE}Cut ACut B$0.50 or $5.00?wan3.0-video1 director10 directorsSwarm Cut0123456789·`;
 
-const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 24"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="44" height="24"><circle cx="12" cy="12" r="11.5" fill="#fff"/><circle cx="29.5" cy="12" r="13.4" fill="#000"/></mask></defs><g mask="url(#m)"><g transform="rotate(-30 12 12)" stroke="${VERMILION}" stroke-width="2.5" fill="none">${[-6, -1.4, 3.2, 7.8, 12.4, 17, 21.6, 26.2, 30.8]
-  .map((y) => `<path d="M-14 ${y} H38"/>`)
-  .join("")}</g></g><circle cx="29.5" cy="12" r="11.5" fill="${VERMILION}"/></svg>`;
-const MARK_SRC = `data:image/svg+xml;base64,${Buffer.from(MARK_SVG).toString("base64")}`;
+const MARK_SRC = `data:image/svg+xml;base64,${Buffer.from(markSvg(INK, VERMILION)).toString("base64")}`;
 
 /** Fetches a subset of a Google font as TTF. Returns null offline so the image still renders with the default face. */
 async function googleFont(family: string, weight: number, text: string): Promise<ArrayBuffer | null> {
@@ -101,7 +99,7 @@ export default async function OpengraphImage() {
         {railX.flatMap((x) => ruleY.map((y) => <Cross key={`${x}-${y}`} x={x} y={y} />))}
 
         <div style={{ position: "absolute", left: LEFT + 40, top: 0, height: NAV_RULE, display: "flex", alignItems: "center", gap: 14 }}>
-          <img src={MARK_SRC} width={40} height={22} alt="" />
+          <img src={MARK_SRC} width={26} height={26} alt="" />
           <div style={{ display: "flex", fontSize: 26, fontWeight: 500, letterSpacing: -0.6 }}>Swarm Cut</div>
         </div>
         <div style={{ position: "absolute", right: 1200 - RIGHT + 40, top: 0, height: NAV_RULE, display: "flex", alignItems: "center", fontFamily: "Mono", fontSize: 18, color: INK_3 }}>

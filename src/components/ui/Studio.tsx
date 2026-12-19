@@ -1,32 +1,42 @@
-import { useId } from "react";
+/*
+ * The Swarm Cut mark: one dark frame spliced against three vermilion slices along a
+ * single diagonal blade line. One take on the left, the swarm of takes on the right.
+ */
+export const MARK_SOLO_PATH = "M0 0H12L8 24H0Z";
+export const MARK_SWARM_PATHS = ["M14.5 0H24V6.8H13.37Z", "M13.07 8.6H24V15.4H11.93Z", "M11.63 17.2H24V24H10.5Z"] as const;
 
-/** Two overlapping circles: a striped aperture on the left, a solid disc on the right. */
-export function Mark({ className = "h-4 w-auto", color = "#EB4A24", title }: { className?: string; color?: string; title?: string }) {
-  const id = useId().replace(/:/g, "");
-  const rows = [-6, -1.4, 3.2, 7.8, 12.4, 17, 21.6, 26.2, 30.8];
+export function markSvg(ink = "#141414", accent = "#EB4A24"): string {
+  const slices = MARK_SWARM_PATHS.map((d) => `<path d="${d}" fill="${accent}"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${MARK_SOLO_PATH}" fill="${ink}"/>${slices}</svg>`;
+}
+
+export function StudioMark({
+  className = "size-4",
+  ink = "#141414",
+  accent = "#EB4A24",
+  title,
+}: {
+  className?: string;
+  ink?: string;
+  accent?: string;
+  title?: string;
+}) {
   return (
-    <svg viewBox="0 0 44 24" className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
-      <defs>
-        <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="44" height="24">
-          <circle cx="12" cy="12" r="11.5" fill="#fff" />
-          <circle cx="29.5" cy="12" r="13.4" fill="#000" />
-        </mask>
-      </defs>
-      <g mask={`url(#m${id})`}>
-        <g transform="rotate(-30 12 12)" stroke={color} strokeWidth="2.5" fill="none">
-          {rows.map((y) => (
-            <path key={y} d={`M-14 ${y} H38`} />
-          ))}
-        </g>
-      </g>
-      <circle cx="29.5" cy="12" r="11.5" fill={color} />
+    <svg viewBox="0 0 24 24" className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      <path d={MARK_SOLO_PATH} fill={ink} />
+      {MARK_SWARM_PATHS.map((d) => (
+        <path key={d} d={d} fill={accent} />
+      ))}
     </svg>
   );
 }
 
+/** Centered studio frame: the vertical hairline rails every band shares. */
+export const frameClass = "relative mx-auto w-full max-w-[1360px] border-x border-rule";
+
 /** 5px vermilion bullet. */
 export function Dot({ className = "", tone = "accent" }: { className?: string; tone?: "accent" | "ink" | "muted" | "white" }) {
-  const color = tone === "accent" ? "bg-vermilion" : tone === "ink" ? "bg-ink" : tone === "white" ? "bg-white" : "bg-ink/25";
+  const color = tone === "accent" ? "bg-vermilion" : tone === "ink" ? "bg-ink" : tone === "white" ? "bg-white/40" : "bg-ink/25";
   return <span aria-hidden="true" className={`inline-block size-[5px] shrink-0 rounded-full ${color} ${className}`} />;
 }
 
@@ -59,25 +69,17 @@ export function TopTicks() {
   );
 }
 
-/** Sentence-case section heading band. */
-export function BandHeading({ id, title, children, ticks = true }: { id?: string; title: string; children?: React.ReactNode; ticks?: boolean }) {
-  return (
-    <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-rule px-5 pb-6 pt-14 sm:px-10 sm:pt-20">
-      <h2 id={id} className="text-[26px] font-medium leading-[1.1] tracking-[-0.03em] text-ink sm:text-[32px]">
-        {title}
-      </h2>
-      {children}
-      {ticks ? <BottomTicks /> : null}
-    </div>
-  );
-}
-
 const BUTTON_BASE =
   "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-medium leading-5 tracking-[-0.01em] transition-colors duration-150 disabled:cursor-not-allowed";
+const BUTTON_SM =
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 disabled:cursor-not-allowed";
 
 export const buttonClass = {
   primary: `${BUTTON_BASE} bg-ink text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-[#2a2a2a] disabled:bg-ink/30`,
   secondary: `${BUTTON_BASE} border border-black/10 bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:border-black/20 disabled:text-ink-3`,
   inverse: `${BUTTON_BASE} bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.3)] hover:bg-[#e9e9e9] disabled:bg-white/15 disabled:text-white/40 disabled:shadow-none`,
   ghostDark: `${BUTTON_BASE} border border-white/15 text-white hover:border-white/35 disabled:text-white/40`,
+  primarySm: `${BUTTON_SM} bg-ink text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-[#2a2a2a] disabled:bg-ink/30`,
+  secondarySm: `${BUTTON_SM} border border-black/10 bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:border-black/25 disabled:text-ink-3`,
+  ghostDarkSm: `${BUTTON_SM} border border-white/15 text-white hover:border-white/35 disabled:text-white/40`,
 } as const;

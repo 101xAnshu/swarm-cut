@@ -34,7 +34,7 @@ src/
     api/votes/route.ts           GET/POST: anonymous blind-vote accuracy per challenge
     api/health/route.ts          GET: kill switch, remaining sponsored runs, models
     opengraph-image.tsx          social card
-  components/                    screening deck, reveal, filmstrip, inspector, live challenger
+  components/                    single-viewport stage, verdict strip, on-demand modals
   hooks/                         synced dual-video player, narrator audio
   lib/gmi/                       payload builders, HTTP client, outcome + DeepSeek parsing, duel runner
   lib/limits.ts                  spend cap, per-IP cooldown, fixed-window rate limits

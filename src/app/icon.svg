@@ -1,15 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#F2F2F2"/>
-  <defs>
-    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
-      <circle cx="22" cy="32" r="13.5" fill="#fff"/>
-      <circle cx="42.5" cy="32" r="15.6" fill="#000"/>
-    </mask>
-  </defs>
-  <g mask="url(#m)">
-    <g transform="rotate(-30 22 32)" stroke="#EB4A24" stroke-width="3" fill="none">
-      <path d="M0 15 H48"/><path d="M0 20.4 H48"/><path d="M0 25.8 H48"/><path d="M0 31.2 H48"/><path d="M0 36.6 H48"/><path d="M0 42 H48"/><path d="M0 47.4 H48"/><path d="M0 52.8 H48"/>
-    </g>
+  <g transform="translate(14 14) scale(1.5)">
+    <path d="M0 0H12L8 24H0Z" fill="#141414"/>
+    <path d="M14.5 0H24V6.8H13.37Z" fill="#EB4A24"/>
+    <path d="M13.07 8.6H24V15.4H11.93Z" fill="#EB4A24"/>
+    <path d="M11.63 17.2H24V24H10.5Z" fill="#EB4A24"/>
   </g>
-  <circle cx="42.5" cy="32" r="13.5" fill="#EB4A24"/>
 </svg>
